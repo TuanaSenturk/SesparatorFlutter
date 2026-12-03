@@ -15,8 +15,7 @@ class ApiHatasi implements Exception {
   ApiHatasi(this.mesaj, {this.durumKodu});
 
   final String mesaj;
-  final int?
-  durumKodu; // HTTP durum kodu (401, 403, 500...), bağlantı hatasında null
+  final int? durumKodu; // HTTP durum kodu (401, 403, 500...), bağlantı hatasında null
 
   bool get yetkisiz => durumKodu == 401;
 
@@ -166,8 +165,9 @@ class ApiServisi {
   String _hataMesaji(String metin, int durumKodu) {
     try {
       final veri = jsonDecode(metin);
-      if (veri is Map && veri['mesaj'] is String)
+      if (veri is Map && veri['mesaj'] is String) {
         return veri['mesaj'] as String;
+      }
       // ASP.NET doğrulama hatası: {"errors": {"TakmaAd": ["..."], "Iban": ["..."]}}
       if (veri is Map && veri['errors'] is Map) {
         final mesajlar = (veri['errors'] as Map).values
@@ -178,8 +178,9 @@ class ApiServisi {
     } catch (_) {
       // gövde JSON değilse aşağıdaki genel mesajlara düş
     }
-    if (durumKodu == 401)
+    if (durumKodu == 401) {
       return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
+    }
     if (durumKodu == 403) return 'Bu işlem için yetkiniz yok.';
     return 'Sunucu hatası ($durumKodu).';
   }
