@@ -6,6 +6,7 @@ import '../services/asistan_servisi.dart';
 import '../widgets/cikis_butonu.dart';
 import '../widgets/mesaj_balonu.dart';
 import '../widgets/mikrofon_butonu.dart';
+import '../services/ses_oynatici.dart';
 
 /// Asistan sekmesi: yazılı komut gönderme ve mesaj balonları.
 class AsistanEkrani extends StatefulWidget {
@@ -28,10 +29,13 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
   ];
   bool _bekleniyor = false; // yanıt gelene kadar gönder butonu pasif
   bool _dinleniyor = false; // mikrofon kayıttayken metin kutusu salt okunur
+  final _oynatici = SesOynatici();
+  bool _sesAcik = true; // AppBar'daki hoparlör düğmesi; kapalıyken yanıtlar sadece yazılı
 
   @override
   void dispose() {
     _metin.dispose();
+    _oynatici.dispose();
     super.dispose();
   }
 
@@ -39,6 +43,7 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
   Future<void> _gonder([String? metin]) async {
     final gonderilecek = (metin ?? _metin.text).trim();
     if (gonderilecek.isEmpty || _bekleniyor) return; // boş mesaj ve çift gönderim engeli
+    _oynatici.durdur(); // kullanıcı yeni komut verdi: asistan sözünü kessin
 
     setState(() {
       _mesajlar.add(SohbetMesaji.kullanici(gonderilecek));
@@ -53,6 +58,7 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
             yanit.mesaj,
             bekleyenTransfer: yanit.onayGerekli ? yanit.bekleyenTransfer : null,
           )));
+      _seslendir(yanit.mesaj); // await yok: ses gelene kadar gönder butonu kilitli kalmasın
     } on ApiHatasi catch (e) {
       if (!mounted) return;
       setState(() => _mesajlar.add(SohbetMesaji.hata(e.mesaj)));
@@ -61,13 +67,44 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
     }
   }
 
+  /// Asistanın yanıtını sesli okur. Ses kapalıysa bir şey yapmaz.
+  Future<void> _seslendir(String metin) async {
+    if (!_sesAcik) return;
+    try {
+      await _oynatici.seslendir(metin);
+    } on ApiHatasi catch (e) {
+      _sesHatasi('Sesli yanıt verilemedi: ${e.mesaj}');
+    } catch (_) {
+      _sesHatasi('Ses çalınamadı.'); // audioplayers tarafındaki hata
+    }
+  }
+
+  // Yazılı yanıt zaten ekranda; ses hatası sohbete kırmızı balon olarak değil, SnackBar olarak çıkar
+  void _sesHatasi(String mesaj) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mesaj)));
+  }
+
   @override
   Widget build(BuildContext context) {
     // "Yazıyor" göstergesi listenin en altında ek bir satır olarak çizilir
     final satirSayisi = _mesajlar.length + (_bekleniyor ? 1 : 0);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Asistan'), actions: const [CikisButonu()]),
+      appBar: AppBar(
+        title: const Text('Asistan'),
+        actions: [
+          IconButton(
+            tooltip: _sesAcik ? 'Sesli yanıtı kapat' : 'Sesli yanıtı aç',
+            icon: Icon(_sesAcik ? Icons.volume_up : Icons.volume_off),
+            onPressed: () {
+              setState(() => _sesAcik = !_sesAcik);
+              if (!_sesAcik) _oynatici.durdur();
+            },
+          ),
+          const CikisButonu(),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -124,6 +161,7 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
                     },
                     onDurumDegisti: (dinleniyor) {
                       if (!mounted) return;
+                      if (dinleniyor) _oynatici.durdur(); // asistanın sesi kayda karışmasın
                       setState(() {
                         _dinleniyor = dinleniyor;
                       });
