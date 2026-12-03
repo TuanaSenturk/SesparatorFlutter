@@ -8,12 +8,15 @@ import 'package:http_parser/http_parser.dart';
 import 'api_ayarlari.dart';
 import 'token_deposu.dart';
 
+import 'dart:typed_data';
+
 /// Ekranda kullanıcıya gösterilecek, anlaşılır hata.
 class ApiHatasi implements Exception {
   ApiHatasi(this.mesaj, {this.durumKodu});
 
   final String mesaj;
-  final int? durumKodu; // HTTP durum kodu (401, 403, 500...), bağlantı hatasında null
+  final int?
+  durumKodu; // HTTP durum kodu (401, 403, 500...), bağlantı hatasında null
 
   bool get yetkisiz => durumKodu == 401;
 
@@ -28,12 +31,32 @@ class ApiServisi {
   Future<dynamic> get(String yol) => _gonder('GET', yol);
 
   // zamanAsimi verilmezse ApiAyarlari.zamanAsimi kullanılır
-  Future<dynamic> post(String yol, Map<String, dynamic> govde, {Duration? zamanAsimi}) =>
-      _gonder('POST', yol, govde: govde, zamanAsimi: zamanAsimi);
+  Future<dynamic> post(
+    String yol,
+    Map<String, dynamic> govde, {
+    Duration? zamanAsimi,
+  }) => _gonder('POST', yol, govde: govde, zamanAsimi: zamanAsimi);
 
-  Future<dynamic> put(String yol, Map<String, dynamic> govde) => _gonder('PUT', yol, govde: govde);
+  Future<dynamic> put(String yol, Map<String, dynamic> govde) =>
+      _gonder('PUT', yol, govde: govde);
 
   Future<dynamic> delete(String yol) => _gonder('DELETE', yol);
+
+  /// JSON gönderir, yanıtı ham bayt olarak alır (ör. TTS ses dosyası).
+  Future<Uint8List> postBayt(
+    String yol,
+    Map<String, dynamic> govde, {
+    Duration? zamanAsimi,
+  }) async {
+    final govdeMetni = jsonEncode(govde);
+    return await _istekAt(
+      yol,
+      zamanAsimi,
+      (adres, basliklar) =>
+          _istemci.post(adres, headers: basliklar, body: govdeMetni),
+      baytOlarak: true,
+    ) as Uint8List;
+  }
 
   /// Her isteğe eklenen başlıklar. Kayıtlı oturum varsa token da eklenir.
   Future<Map<String, String>> _basliklar() async {
@@ -56,15 +79,21 @@ class ApiServisi {
     Map<String, dynamic>? govde,
     Duration? zamanAsimi,
   }) {
-    final govdeMetni = govde == null ? null : jsonEncode(govde); // Map -> JSON metni
+    final govdeMetni = govde == null
+        ? null
+        : jsonEncode(govde); // Map -> JSON metni
 
     // Yönteme göre doğru isteği seç
-    return _istekAt(yol, zamanAsimi, (adres, basliklar) => switch (yontem) {
-          'POST' => _istemci.post(adres, headers: basliklar, body: govdeMetni),
-          'PUT' => _istemci.put(adres, headers: basliklar, body: govdeMetni),
-          'DELETE' => _istemci.delete(adres, headers: basliklar),
-          _ => _istemci.get(adres, headers: basliklar),
-        });
+    return _istekAt(
+      yol,
+      zamanAsimi,
+      (adres, basliklar) => switch (yontem) {
+        'POST' => _istemci.post(adres, headers: basliklar, body: govdeMetni),
+        'PUT' => _istemci.put(adres, headers: basliklar, body: govdeMetni),
+        'DELETE' => _istemci.delete(adres, headers: basliklar),
+        _ => _istemci.get(adres, headers: basliklar),
+      },
+    );
   }
 
   /// multipart/form-data ile dosya yükler (ör. ses kaydı).
@@ -80,7 +109,13 @@ class ApiServisi {
       basliklar.remove('Content-Type');
       final istek = http.MultipartRequest('POST', adres)
         ..headers.addAll(basliklar)
-        ..files.add(await http.MultipartFile.fromPath(alanAdi, dosyaYolu, contentType: tur));
+        ..files.add(
+          await http.MultipartFile.fromPath(
+            alanAdi,
+            dosyaYolu,
+            contentType: tur,
+          ),
+        );
       return http.Response.fromStream(await _istemci.send(istek));
     });
   }
@@ -89,20 +124,32 @@ class ApiServisi {
   Future<dynamic> _istekAt(
     String yol,
     Duration? zamanAsimi,
-    Future<http.Response> Function(Uri adres, Map<String, String> basliklar) istek,
-  ) async {
+    Future<http.Response> Function(Uri adres, Map<String, String> basliklar)
+    istek, {
+    bool baytOlarak = false,
+  }) async {
     final adres = Uri.parse('${ApiAyarlari.tabanAdres}$yol');
 
     try {
-      final yanit = await istek(adres, await _basliklar())
-          .timeout(zamanAsimi ?? ApiAyarlari.zamanAsimi);
+      final yanit = await istek(
+        adres,
+        await _basliklar(),
+      ).timeout(zamanAsimi ?? ApiAyarlari.zamanAsimi);
+
+      // Ses dosyası: UTF-8/JSON olarak çözülmez, baytlar olduğu gibi döner
+      if (baytOlarak && yanit.statusCode >= 200 && yanit.statusCode < 300) {
+        return yanit.bodyBytes;
+      }
 
       final metin = utf8.decode(yanit.bodyBytes);
 
       if (yanit.statusCode >= 200 && yanit.statusCode < 300) {
         return metin.isEmpty ? null : jsonDecode(metin);
       }
-      throw ApiHatasi(_hataMesaji(metin, yanit.statusCode), durumKodu: yanit.statusCode);
+      throw ApiHatasi(
+        _hataMesaji(metin, yanit.statusCode),
+        durumKodu: yanit.statusCode,
+      );
     } on SocketException {
       throw ApiHatasi('Sunucuya bağlanılamadı. Web API çalışıyor mu?');
     } on TimeoutException {
@@ -119,7 +166,8 @@ class ApiServisi {
   String _hataMesaji(String metin, int durumKodu) {
     try {
       final veri = jsonDecode(metin);
-      if (veri is Map && veri['mesaj'] is String) return veri['mesaj'] as String;
+      if (veri is Map && veri['mesaj'] is String)
+        return veri['mesaj'] as String;
       // ASP.NET doğrulama hatası: {"errors": {"TakmaAd": ["..."], "Iban": ["..."]}}
       if (veri is Map && veri['errors'] is Map) {
         final mesajlar = (veri['errors'] as Map).values
@@ -130,7 +178,8 @@ class ApiServisi {
     } catch (_) {
       // gövde JSON değilse aşağıdaki genel mesajlara düş
     }
-    if (durumKodu == 401) return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
+    if (durumKodu == 401)
+      return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
     if (durumKodu == 403) return 'Bu işlem için yetkiniz yok.';
     return 'Sunucu hatası ($durumKodu).';
   }
