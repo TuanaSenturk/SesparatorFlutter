@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/hesap.dart';
 import '../models/oturum.dart';
 import '../services/hesap_servisi.dart';
+import '../services/veri_bildirimi.dart';
 import '../utils/bicim.dart';
 import '../widgets/cikis_butonu.dart';
 import '../widgets/hata_gorunumu.dart';
+import 'aylik_harcama_ekrani.dart';
 import 'hesap_detay_ekrani.dart';
 import 'kayitli_alicilar_ekrani.dart';
 import 'para_gonder_ekrani.dart';
@@ -32,7 +34,18 @@ class _HesaplarimEkraniState extends State<HesaplarimEkrani> {
   void initState() {
     super.initState();
     _hesaplar = _hesapServisi.hesaplariGetir();
+    // Asistanla transfer ya da kart ödemesi onaylanınca bakiye yenilensin (bu sekme arka planda açık kalıyor)
+    VeriBildirimi.hesaplar.addListener(_bildirimGeldi);
   }
+
+  @override
+  void dispose() {
+    VeriBildirimi.hesaplar.removeListener(_bildirimGeldi);
+    super.dispose();
+  }
+
+  // addListener parametresiz void fonksiyon ister; _yenile Future döndürdüğü için arada bu var
+  void _bildirimGeldi() => _yenile();
 
   // RefreshIndicator bir Future bekler; Future bitince dönen gösterge kapanır.
   Future<void> _yenile() async {
@@ -55,6 +68,13 @@ class _HesaplarimEkraniState extends State<HesaplarimEkrani> {
       appBar: AppBar(
         title: const Text('Hesaplarım'),
         actions: [
+          IconButton(
+            tooltip: 'Harcamalarım',
+            icon: const Icon(Icons.pie_chart_outline),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AylikHarcamaEkrani()),
+            ),
+          ),
           IconButton(
             tooltip: 'Kayıtlı alıcılar',
             icon: const Icon(Icons.people_outline),

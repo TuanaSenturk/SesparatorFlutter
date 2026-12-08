@@ -6,6 +6,7 @@ import '../models/asistan_yaniti.dart';
 import '../models/sohbet_mesaji.dart';
 import '../services/api_servisi.dart';
 import '../services/asistan_servisi.dart';
+import '../services/veri_bildirimi.dart';
 import '../widgets/cikis_butonu.dart';
 import '../widgets/mesaj_balonu.dart';
 import '../widgets/mikrofon_butonu.dart';
@@ -21,13 +22,14 @@ class AsistanEkrani extends StatefulWidget {
 
 class _AsistanEkraniState extends State<AsistanEkrani> {
   // Dokununca gönderilen örnek komutlar
-  static const _oneriler = ['Bakiyem ne kadar?', 'Anneme 500 TL gönder'];
+  static const _oneriler = ['Bakiyem ne kadar?', 'Bu ay ne kadar harcadım?', 'Anneme 500 TL gönder'];
 
   final _servis = AsistanServisi();
   final _metin = TextEditingController();
   final List<SohbetMesaji> _mesajlar = [
     SohbetMesaji.asistan(
-      'Merhaba! Bakiyenizi sorabilir ya da kayıtlı alıcılarınıza para gönderebilirsiniz.',
+      'Merhaba! Bakiyenizi, kart borcunuzu ya da aylık harcamanızı sorabilir, '
+      'kayıtlı alıcılarınıza para gönderebilir veya yeni alıcı ekleyebilirsiniz.',
     ),
   ];
   bool _bekleniyor = false; // yanıt gelene kadar gönder butonu pasif
@@ -35,7 +37,7 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
   final _oynatici = SesOynatici();
   bool _sesAcik = true; // AppBar'daki hoparlör düğmesi; kapalıyken yanıtlar sadece yazılı
 
-  // Sunucuda onay bekleyen işlem (transfer ya da kart ödemesi). Sunucu 5 dk sonra geçersiz sayar.
+  // Sunucuda onay bekleyen işlem (transfer, kart ödemesi ya da alıcı ekleme). Sunucu 5 dk sonra geçersiz sayar.
   static const _onayBeklemeSuresi = Duration(minutes: 5);
   AsistanYaniti? _bekleyen;
   Timer? _bekleyenSuresi;
@@ -81,10 +83,14 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
     try {
       final yanit = await _servis.mesajGonder(gonderilecek);
       if (!mounted) return; // ekran kapandıysa setState çağırma
+      // Onaylanan işlemin türü: _bekleyeniGuncelle paneli kapatmadan önce okunur
+      final onaylanan = yanit.niyet == 'ONAY' ? _bekleyen?.niyet : null;
+      _sekmeleriBilgilendir(onaylanan);
       setState(() {
         _mesajlar.add(SohbetMesaji.asistan(
           yanit.mesaj,
           bekleyenTransfer: yanit.onayGerekli ? yanit.bekleyenTransfer : null,
+          eylem: _eylem(yanit, onaylanan),
         ));
         _bekleyeniGuncelle(yanit);
       });
@@ -95,6 +101,22 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
     } finally {
       if (mounted) setState(() => _bekleniyor = false);
     }
+  }
+
+  /// Transfer ya da kart ödemesi onaylandıysa arka plandaki Hesaplarım / Kartlarım sekmeleri yenilenir.
+  /// Onay başarısız olsa da (ör. bakiye değişti) yenilemenin zararı yok.
+  void _sekmeleriBilgilendir(String? onaylanan) {
+    if (onaylanan == 'PARA_TRANSFERI' || onaylanan == 'KART_BORCU_ODE') VeriBildirimi.hesaplarDegisti();
+    if (onaylanan == 'KART_BORCU_ODE') VeriBildirimi.kartlarDegisti();
+  }
+
+  /// Balonun altına konacak düğme: harcama cevabında ilgili ay, alıcı ekleme onayında alıcı listesi
+  MesajEylemi? _eylem(AsistanYaniti yanit, String? onaylanan) {
+    if (yanit.niyet == 'AYLIK_HARCAMA' && yanit.yil != null && yanit.ay != null) {
+      return HarcamaOzetiniAc(yanit.yil!, yanit.ay!);
+    }
+    if (onaylanan == 'ALICI_EKLE') return const KayitliAlicilaraGit();
+    return null;
   }
 
   /// Asistanın yanıtını sesli okur. Ses kapalıysa bir şey yapmaz.

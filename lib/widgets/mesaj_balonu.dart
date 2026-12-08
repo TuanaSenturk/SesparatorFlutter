@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/asistan_yaniti.dart';
 import '../models/sohbet_mesaji.dart';
+import '../screens/aylik_harcama_ekrani.dart';
+import '../screens/kayitli_alicilar_ekrani.dart';
 import '../utils/bicim.dart';
 
 /// Sohbetteki tek bir mesaj: kullanıcınınki sağda, asistanınki solda.
@@ -59,6 +61,7 @@ class MesajBalonu extends StatelessWidget {
                 ),
               Text(mesaj.metin, style: TextStyle(color: yazi, fontSize: 15)),
               if (mesaj.bekleyenTransfer != null) _TransferKarti(transfer: mesaj.bekleyenTransfer!),
+              if (mesaj.eylem != null) _EylemDugmesi(eylem: mesaj.eylem!),
               const SizedBox(height: 4),
               Align(
                 alignment: Alignment.centerRight,
@@ -102,6 +105,32 @@ class _TransferKarti extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Asistanın cevabıyla ilgili ekranı açan düğme ("Harcama özetini aç", "Kayıtlı alıcılara git")
+class _EylemDugmesi extends StatelessWidget {
+  const _EylemDugmesi({required this.eylem});
+
+  final MesajEylemi eylem;
+
+  @override
+  Widget build(BuildContext context) {
+    // sealed sınıf: switch bütün eylem türlerini kapsamazsa derleyici uyarır
+    final (yazi, ikon, ekran) = switch (eylem) {
+      HarcamaOzetiniAc(:final yil, :final ay) =>
+        ('Harcama özetini aç', Icons.pie_chart_outline, AylikHarcamaEkrani(yil: yil, ay: ay)),
+      KayitliAlicilaraGit() => ('Kayıtlı alıcılara git', Icons.people_outline, const KayitliAlicilarEkrani()),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: OutlinedButton.icon(
+        icon: Icon(ikon, size: 18),
+        label: Text(yazi),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ekran)),
       ),
     );
   }
