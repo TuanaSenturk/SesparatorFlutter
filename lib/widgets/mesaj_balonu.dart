@@ -100,11 +100,6 @@ class _TransferKarti extends StatelessWidget {
               Bicim.para(transfer.tutar),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: renkler.primary),
             ),
-            const SizedBox(height: 8),
-            Text(
-              "Onaylamak için 'evet', iptal için 'vazgeç' yazın.",
-              style: TextStyle(fontSize: 12, color: renkler.onSurfaceVariant),
-            ),
           ],
         ),
       ),

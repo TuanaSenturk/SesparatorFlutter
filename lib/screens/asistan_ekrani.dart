@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../models/asistan_yaniti.dart';
 import '../models/sohbet_mesaji.dart';
 import '../services/api_servisi.dart';
 import '../services/asistan_servisi.dart';
@@ -32,11 +35,35 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
   final _oynatici = SesOynatici();
   bool _sesAcik = true; // AppBar'daki hoparlör düğmesi; kapalıyken yanıtlar sadece yazılı
 
+  // Sunucuda onay bekleyen işlem (transfer ya da kart ödemesi). Sunucu 5 dk sonra geçersiz sayar.
+  static const _onayBeklemeSuresi = Duration(minutes: 5);
+  AsistanYaniti? _bekleyen;
+  Timer? _bekleyenSuresi;
+
   @override
   void dispose() {
+    _bekleyenSuresi?.cancel();
     _metin.dispose();
     _oynatici.dispose();
     super.dispose();
+  }
+
+  /// Yanıta göre onay panelini açar ya da kapatır. Diğer yanıtlarda bekleyen işlem sunucuda durur.
+  void _bekleyeniGuncelle(AsistanYaniti yanit) {
+    if (yanit.onayGerekli) {
+      _bekleyen = yanit;
+      _bekleyenSuresi?.cancel();
+      _bekleyenSuresi = Timer(_onayBeklemeSuresi, () {
+        if (mounted) {
+          setState(() {
+            _bekleyen = null;
+          });
+        }
+      });
+    } else if (yanit.niyet == 'ONAY' || yanit.niyet == 'IPTAL') {
+      _bekleyen = null;
+      _bekleyenSuresi?.cancel();
+    }
   }
 
   /// [metin] verilirse (öneri çipi) onu, verilmezse metin alanındakini gönderir.
@@ -54,10 +81,13 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
     try {
       final yanit = await _servis.mesajGonder(gonderilecek);
       if (!mounted) return; // ekran kapandıysa setState çağırma
-      setState(() => _mesajlar.add(SohbetMesaji.asistan(
-            yanit.mesaj,
-            bekleyenTransfer: yanit.onayGerekli ? yanit.bekleyenTransfer : null,
-          )));
+      setState(() {
+        _mesajlar.add(SohbetMesaji.asistan(
+          yanit.mesaj,
+          bekleyenTransfer: yanit.onayGerekli ? yanit.bekleyenTransfer : null,
+        ));
+        _bekleyeniGuncelle(yanit);
+      });
       _seslendir(yanit.mesaj); // await yok: ses gelene kadar gönder butonu kilitli kalmasın
     } on ApiHatasi catch (e) {
       if (!mounted) return;
@@ -121,7 +151,15 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
               },
             ),
           ),
-          _OneriCipleri(oneriler: _oneriler, aktif: !_bekleniyor, onSecildi: _gonder),
+          // İşlem onay beklerken öneri çiplerinin yerine onay paneli çıkar
+          if (_bekleyen != null)
+            _OnayPaneli(
+              mesaj: _bekleyen!.mesaj,
+              aktif: !_bekleniyor && !_dinleniyor,
+              onCevap: _gonder, // düğme de sesle aynı yoldan "Evet" / "Vazgeç" gönderir
+            )
+          else
+            _OneriCipleri(oneriler: _oneriler, aktif: !_bekleniyor, onSecildi: _gonder),
           SafeArea(
             top: false,
             child: Padding(
@@ -205,6 +243,52 @@ class _YaziyorGostergesi extends StatelessWidget {
             const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: 8),
             Text('Asistan yazıyor…', style: TextStyle(color: renkler.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Onay bekleyen işlem: asistanın sorusu ve Vazgeç / Onayla düğmeleri
+class _OnayPaneli extends StatelessWidget {
+  const _OnayPaneli({required this.mesaj, required this.aktif, required this.onCevap});
+
+  final String mesaj;
+  final bool aktif; // yanıt beklenirken ya da mikrofon dinlerken pasif
+  final ValueChanged<String> onCevap;
+
+  @override
+  Widget build(BuildContext context) {
+    final renkler = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      color: renkler.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(mesaj, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(
+              "Mikrofonla 'evet' ya da 'vazgeç' de diyebilirsiniz.",
+              style: TextStyle(fontSize: 12, color: renkler.onSecondaryContainer),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: aktif ? () => onCevap('Vazgeç') : null,
+                  child: const Text('Vazgeç'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: aktif ? () => onCevap('Evet') : null,
+                  child: const Text('Onayla'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
