@@ -34,13 +34,17 @@ class AsistanYaniti {
     required this.onayGerekli,
     required this.bekleyenTransfer,
     required this.islemId,
+    this.yil,
+    this.ay,
   });
 
   final String mesaj;
-  final String niyet;       // BAKIYE_SORGULA, PARA_TRANSFERI, BILINMIYOR, ONAY, IPTAL
+  final String niyet;       // BAKIYE_SORGULA, PARA_TRANSFERI, AYLIK_HARCAMA, ALICI_EKLE, BILINMIYOR, ONAY, IPTAL...
   final bool onayGerekli;
   final BekleyenTransfer? bekleyenTransfer; // sadece onayGerekli true iken dolu
   final int? islemId;       // onay bekleyen işlemin Id'si (main'deki API göndermez, null gelir)
+  final int? yil;           // sadece AYLIK_HARCAMA yanıtında dolu: cevabın ait olduğu ay
+  final int? ay;
 
   factory AsistanYaniti.fromJson(Map<String, dynamic> json) {
     final transfer = json['bekleyenTransfer'];
@@ -51,6 +55,8 @@ class AsistanYaniti {
       bekleyenTransfer:
           transfer == null ? null : BekleyenTransfer.fromJson(transfer as Map<String, dynamic>),
       islemId: json['islemId'] as int?,
+      yil: json['yil'] as int?,
+      ay: json['ay'] as int?,
     );
   }
 }
