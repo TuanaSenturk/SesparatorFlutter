@@ -5,6 +5,7 @@ class Bicim {
   static final NumberFormat _sayi = NumberFormat('#,##0.00', 'tr_TR');
   static final DateFormat _tarih = DateFormat('dd.MM.yyyy HH:mm', 'tr_TR');
   static final DateFormat _saat = DateFormat('HH:mm', 'tr_TR');
+  static final DateFormat _gun = DateFormat('dd.MM.yyyy', 'tr_TR');
 
   /// 71900 -> "71.900,00 TL"
   static String para(double tutar, [String paraBirimi = 'TRY']) {
@@ -27,4 +28,7 @@ class Bicim {
 
   /// 2026-11-12 14:05 -> "14:05" (sohbet balonlarındaki saat)
   static String saat(DateTime zaman) => _saat.format(zaman);
+
+  /// 2026-12-20 -> "20.12.2026" (saat olmadan, ör. kartın son ödeme tarihi)
+  static String gun(DateTime tarih) => _gun.format(tarih);
 }
