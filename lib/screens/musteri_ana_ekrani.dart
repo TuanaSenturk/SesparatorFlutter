@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/oturum.dart';
 import 'asistan_ekrani.dart';
-import 'hazirlaniyor_ekrani.dart';
 import 'hesaplarim_ekrani.dart';
+import 'kartlarim_ekrani.dart';
 
 /// Müşterinin ana ekranı: altta NavigationBar, üstte seçili sekme.
 class MusteriAnaEkrani extends StatefulWidget {
@@ -24,11 +24,7 @@ class _MusteriAnaEkraniState extends State<MusteriAnaEkrani> {
   late final List<Widget> _sekmeler = [
     HesaplarimEkrani(oturum: widget.oturum),
     const AsistanEkrani(),
-    HazirlaniyorEkrani(
-      baslik: 'Kartlarım',
-      ikon: Icons.credit_card,
-      aciklama: 'Kartlarım ekranı 7. haftada eklenecek.',
-    ),
+    const KartlarimEkrani(),
   ];
 
   @override
@@ -45,7 +41,11 @@ class _MusteriAnaEkraniState extends State<MusteriAnaEkrani> {
             label: 'Hesaplarım',
           ),
           NavigationDestination(icon: Icon(Icons.mic_none), selectedIcon: Icon(Icons.mic), label: 'Asistan'),
-          NavigationDestination(icon: Icon(Icons.credit_card), label: 'Kartlar'),
+          NavigationDestination(
+            icon: Icon(Icons.credit_card_outlined),
+            selectedIcon: Icon(Icons.credit_card),
+            label: 'Kartlarım',
+          ),
         ],
       ),
     );
