@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/oturum.dart';
-import 'hazirlaniyor_ekrani.dart';
 import 'islemler_ekrani.dart';
 import 'musteriler_ekrani.dart';
+import 'ayarlar_ekrani.dart';
+import 'kayitlar_ekrani.dart';
 
 /// Yöneticinin ana ekranı: müşteri ekranlarından ayrı, kendi menüsü var.
 class YoneticiAnaEkrani extends StatefulWidget {
@@ -21,16 +22,8 @@ class _YoneticiAnaEkraniState extends State<YoneticiAnaEkrani> {
   final List<Widget> _sekmeler = const [
     MusterilerEkrani(),
     IslemlerEkrani(),
-    HazirlaniyorEkrani(
-      baslik: 'Asistan Kayıtları',
-      ikon: Icons.forum,
-      aciklama: 'Konuşma kayıtları ve anlaşılamayan komutlar 8. haftada eklenecek.',
-    ),
-    HazirlaniyorEkrani(
-      baslik: 'Ayarlar',
-      ikon: Icons.settings,
-      aciklama: 'Günlük sesli işlem limiti ayarı 8. haftada eklenecek.',
-    ),
+    KayitlarEkrani(),
+    AyarlarEkrani(),
   ];
 
   @override
