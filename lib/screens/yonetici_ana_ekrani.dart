@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/oturum.dart';
 import 'hazirlaniyor_ekrani.dart';
+import 'islemler_ekrani.dart';
+import 'musteriler_ekrani.dart';
 
 /// Yöneticinin ana ekranı: müşteri ekranlarından ayrı, kendi menüsü var.
 class YoneticiAnaEkrani extends StatefulWidget {
@@ -17,16 +19,8 @@ class _YoneticiAnaEkraniState extends State<YoneticiAnaEkrani> {
   int _seciliSekme = 0;
 
   final List<Widget> _sekmeler = const [
-    HazirlaniyorEkrani(
-      baslik: 'Müşteriler',
-      ikon: Icons.people,
-      aciklama: 'Müşteri listesi 8. haftada eklenecek.',
-    ),
-    HazirlaniyorEkrani(
-      baslik: 'İşlemler',
-      ikon: Icons.receipt_long,
-      aciklama: 'İşlem izleme 8. haftada eklenecek.',
-    ),
+    MusterilerEkrani(),
+    IslemlerEkrani(),
     HazirlaniyorEkrani(
       baslik: 'Asistan Kayıtları',
       ikon: Icons.forum,
