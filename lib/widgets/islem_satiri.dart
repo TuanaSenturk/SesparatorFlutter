@@ -3,12 +3,24 @@ import 'package:flutter/material.dart';
 import '../models/islem.dart';
 import '../utils/bicim.dart';
 
-/// Bir hesap işleminin satırı. Hesap detayı ve Aylık Harcama ekranı ortak kullanır.
+/// Bir hesap işleminin satırı. Hesap detayı, Aylık Harcama ve yönetici ekranları ortak kullanır.
 class IslemSatiri extends StatelessWidget {
-  const IslemSatiri({super.key, required this.islem, this.paraBirimi = 'TRY'});
+  const IslemSatiri({
+    super.key,
+    required this.islem,
+    this.paraBirimi = 'TRY',
+    this.ustBilgi,
+    this.onTap,
+  });
 
   final Islem islem;
   final String paraBirimi;
+
+  // Yönetici ekranları için: tarihin önünde gösterilir (müşteri adı). Verilmezse satır eskisi gibi.
+  final String? ustBilgi;
+
+  // Verilirse satır dokunulabilir olur (yönetici: müşteri detayına git)
+  final VoidCallback? onTap;
 
   // İşlem türüne göre simge
   IconData get _simge => switch (islem.islemTuru) {
@@ -32,6 +44,7 @@ class IslemSatiri extends StatelessWidget {
 
     // ListTile: [leading] [title / subtitle] [trailing] düzenini hazır verir
     return ListTile(
+      onTap: onTap,
       leading: CircleAvatar(
         backgroundColor: renkler.primaryContainer,
         child: Icon(_simge, size: 20),
@@ -43,6 +56,8 @@ class IslemSatiri extends StatelessWidget {
         spacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (ustBilgi != null)
+            Text(ustBilgi!, style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(Bicim.tarih(islem.tarih)),
           if (islem.sesliMi) const _Etiket(metin: 'Sesli', ikon: Icons.mic),
           if (!islem.tamamlandiMi) _Etiket(metin: islem.durumAdi, ikon: Icons.info_outline),
