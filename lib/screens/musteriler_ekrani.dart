@@ -96,7 +96,10 @@ class _MusterilerEkraniState extends State<MusterilerEkrani> {
                 }
                 final musteriler = durum.data ?? [];
                 if (musteriler.isEmpty) {
-                  return const Center(child: Text('Müşteri bulunamadı.'));
+                  return const BosDurum(
+                    ikon: Icons.search_off,
+                    mesaj: 'Müşteri bulunamadı.',
+                  );
                 }
                 return RefreshIndicator(
                   onRefresh: _yenile,
