@@ -26,6 +26,8 @@ class ApiHatasi implements Exception {
 /// Bütün servislerin kullandığı ortak istek sınıfı.
 class ApiServisi {
   final http.Client _istemci = http.Client();
+  /// Oturum geçersizse (401) çağrılır. main.dart bunu girişe yönlendirmeye bağlar.
+  static void Function()? oturumBitti;
 
   Future<dynamic> get(String yol) => _gonder('GET', yol);
 
@@ -145,16 +147,20 @@ class ApiServisi {
       if (yanit.statusCode >= 200 && yanit.statusCode < 300) {
         return metin.isEmpty ? null : jsonDecode(metin);
       }
+      // Giriş isteğinde 401 "şifre hatalı" demektir, orada yönlendirme yapılmaz
+      if (yanit.statusCode == 401 && yol != '/api/oturum/giris') {
+        oturumBitti?.call();
+      }
       throw ApiHatasi(
         _hataMesaji(metin, yanit.statusCode),
         durumKodu: yanit.statusCode,
       );
     } on SocketException {
-      throw ApiHatasi('Sunucuya bağlanılamadı. Web API çalışıyor mu?');
+      throw ApiHatasi('Sunucuya bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
     } on TimeoutException {
       throw ApiHatasi('Sunucu yanıt vermedi (zaman aşımı).');
     } on http.ClientException {
-      throw ApiHatasi('Sunucuya bağlanılamadı.');
+      throw ApiHatasi('Sunucuya bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.');
     } on FormatException {
       throw ApiHatasi('Sunucudan beklenmeyen bir yanıt geldi.');
     }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../widgets/bos_durum.dart';
 import '../models/kart.dart';
 import '../services/kart_servisi.dart';
 import '../services/veri_bildirimi.dart';
@@ -71,7 +71,10 @@ class _KartlarimEkraniState extends State<KartlarimEkrani> {
           }
           final kartlar = durum.data ?? [];
           if (kartlar.isEmpty) {
-            return const Center(child: Text('Henüz bir kartınız yok.'));
+            return const BosDurum(
+              ikon: Icons.credit_card_off,
+              mesaj: 'Henüz bir kartınız yok.',
+            );
           }
           return RefreshIndicator(
             onRefresh: _yenile,

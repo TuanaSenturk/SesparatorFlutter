@@ -7,6 +7,7 @@ import '../services/kayitli_alici_servisi.dart';
 import '../services/transfer_servisi.dart';
 import '../utils/bicim.dart';
 import '../widgets/hata_gorunumu.dart';
+import '../widgets/bos_durum.dart';
 
 class ParaGonderEkrani extends StatefulWidget {
   final KayitliAlici? seciliAlici; // Kayıtlı Alıcılar'dan gelinirse dolu
@@ -140,10 +141,16 @@ class _ParaGonderEkraniState extends State<ParaGonderEkrani> {
             return HataGorunumu(mesaj: '${durum.error}', onTekrarDene: _tekrarDene);
           }
           if (_vadesiz == null) {
-            return const Center(child: Text('Transfer için vadesiz hesabınız yok.'));
+            return const BosDurum(
+              ikon: Icons.info_outline,
+              mesaj: 'Transfer için vadesiz hesabınız yok.',
+            );
           }
           if (_alicilar.isEmpty) {
-            return const Center(child: Text('Önce Kayıtlı Alıcılar ekranından alıcı ekleyin.'));
+            return const BosDurum(
+              ikon: Icons.info_outline,
+              mesaj: 'Önce Kayıtlı Alıcılar ekranından alıcı ekleyin.',
+            );
           }
           return Form(
             key: _formKey,
