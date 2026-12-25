@@ -11,6 +11,7 @@ import 'aylik_harcama_ekrani.dart';
 import 'hesap_detay_ekrani.dart';
 import 'kayitli_alicilar_ekrani.dart';
 import 'para_gonder_ekrani.dart';
+import '../widgets/bos_durum.dart';
 
 /// Hesaplarım: kullanıcının hesapları, IBAN ve bakiyeleri.
 class HesaplarimEkrani extends StatefulWidget {
@@ -112,9 +113,12 @@ class _HesaplarimEkraniState extends State<HesaplarimEkrani> {
           }
           // 3) Veri geldi
           final hesaplar = durum.data ?? [];
-          if (hesaplar.isEmpty) {
-            return const Center(child: Text('Henüz bir hesabınız yok.'));
-          }
+            if (hesaplar.isEmpty) {
+              return const BosDurum(
+                ikon: Icons.account_balance_wallet_outlined,
+                mesaj: 'Henüz bir hesabınız yok.',
+              );
+            }
           // RefreshIndicator: listeyi aşağı çekince onRefresh çalışır
           return RefreshIndicator(
             onRefresh: _yenile,

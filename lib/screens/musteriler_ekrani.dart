@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../widgets/bos_durum.dart';
 import '../models/yonetici_musteri.dart';
 import '../services/yonetici_servisi.dart';
 import '../utils/bicim.dart';
@@ -96,7 +96,10 @@ class _MusterilerEkraniState extends State<MusterilerEkrani> {
                 }
                 final musteriler = durum.data ?? [];
                 if (musteriler.isEmpty) {
-                  return const Center(child: Text('Müşteri bulunamadı.'));
+                  return const BosDurum(
+                    ikon: Icons.search_off,
+                    mesaj: 'Müşteri bulunamadı.',
+                  );
                 }
                 return RefreshIndicator(
                   onRefresh: _yenile,

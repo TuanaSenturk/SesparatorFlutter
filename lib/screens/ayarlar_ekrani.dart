@@ -93,11 +93,11 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text('Günlük sesli işlem limiti', style: yazi.titleMedium),
+              Text('Günlük transfer limiti', style: yazi.titleMedium),
               const SizedBox(height: 8),
               Text(
-                'Bir müşterinin bir günde sesli asistanla gönderebileceği toplam tutar. '
-                    'Web transferleri ve kart borcu ödemeleri bu limite sayılmaz.',
+                'Bir müşterinin bir günde gönderebileceği toplam tutar. Sesli asistan ve '
+                    'Para Gönder formu birlikte sayılır; kart borcu ödemeleri sayılmaz.',
                 style: yazi.bodySmall,
               ),
               const SizedBox(height: 16),

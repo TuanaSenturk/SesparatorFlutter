@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../widgets/bos_durum.dart';
 import '../models/hesap.dart';
 import '../models/islem.dart';
 import '../services/hesap_servisi.dart';
@@ -84,7 +84,10 @@ class _HesapDetayEkraniState extends State<HesapDetayEkrani> {
                 }
                 final islemler = durum.data ?? [];
                 if (islemler.isEmpty) {
-                  return const Center(child: Text('Bu hesapta henüz işlem yok.'));
+                  return const BosDurum(
+                    ikon: Icons.receipt_long,
+                    mesaj: 'Bu hesapta henüz işlem yok.',
+                  );
                 }
                 return RefreshIndicator(
                   onRefresh: _yenile,

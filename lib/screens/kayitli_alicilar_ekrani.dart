@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../widgets/bos_durum.dart';
 import '../models/kayitli_alici.dart';
 import '../services/api_servisi.dart';
 import '../services/kayitli_alici_servisi.dart';
@@ -102,9 +102,9 @@ class _KayitliAlicilarEkraniState extends State<KayitliAlicilarEkrani> {
           }
           final alicilar = durum.data ?? [];
           if (alicilar.isEmpty) {
-            return const Center(
-              child: Text('Henüz kayıtlı alıcınız yok.\n"Alıcı ekle" ile ekleyebilirsiniz.',
-                  textAlign: TextAlign.center),
+            return const BosDurum(
+              ikon: Icons.people_outline,
+              mesaj: 'Henüz kayıtlı alıcınız yok.\n"Alıcı ekle" ile ekleyebilirsiniz.',
             );
           }
           return RefreshIndicator(
